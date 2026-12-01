@@ -154,6 +154,12 @@ def main(argv: list[str] | None = None) -> int:
                                       needs_review=review, last_success_at=last_success.get(hid)))
             log(f"  {hid}: {health[-1]['status']} ({health[-1]['job_count']})")
 
+    # Country from Workflow.xlsx (optional column): the app's Settings toggles companies by it.
+    country_of = {f"{c.ats_type}/{c.slug}": c.country for c in companies if c.country}
+    for h in health:
+        if h.get("kind") == "company" and h["id"] in country_of:
+            h["country"] = country_of[h["id"]]
+
     # Per-ATS summary rows for the Sources screen
     for ats in ("greenhouse", "lever", "ashby", "workable", "smartrecruiters", "custom"):
         rows = [h for h in health if h.get("kind") == "company" and h.get("ats") == ats]

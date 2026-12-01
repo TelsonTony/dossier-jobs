@@ -20,6 +20,7 @@ class Company:
     notes: str = ""
     verification: str = ""
     row: int = 0
+    country: str = ""  # Workflow.xlsx 'country' column; the app groups companies by it
 
 
 @dataclass

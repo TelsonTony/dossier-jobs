@@ -152,7 +152,8 @@ def build(path: Path) -> None:
     ws.column_dimensions["A"].width = 120
 
     cs = wb.create_sheet("Companies")
-    headers = ["company_name", "ats_type", "slug", "api_url", "board_url", "verification", "notes", "enabled", "endpoint"]
+    headers = ["company_name", "ats_type", "slug", "api_url", "board_url", "verification", "notes", "enabled", "endpoint",
+               "country"]
     for col, h in enumerate(headers, start=1):
         c = cs.cell(row=1, column=col, value=h)
         c.font = bold
@@ -167,7 +168,8 @@ def build(path: Path) -> None:
         cs.cell(row=r, column=7, value=notes)
         cs.cell(row=r, column=8, value=True).font = blue
         cs.cell(row=r, column=9).font = blue
-    widths = [18, 16, 16, 70, 44, 46, 38, 9, 40]
+        cs.cell(row=r, column=10).font = blue
+    widths = [18, 16, 16, 70, 44, 46, 38, 9, 40, 14]
     for i, w in enumerate(widths):
         cs.column_dimensions[chr(65 + i)].width = w
     cs.freeze_panes = "A2"
@@ -178,6 +180,10 @@ def build(path: Path) -> None:
     dv2 = DataValidation(type="list", formula1='"TRUE,FALSE"', allow_blank=True)
     cs.add_data_validation(dv2)
     dv2.add("H2:H1000")
+    dv3 = DataValidation(type="list", formula1='"Global,Remote,US,GB,IN,DE,CA,AU,IE,NL,FR,ES,SG,AE,JP"',
+                         allow_blank=True, showErrorMessage=False)  # other values may be typed
+    cs.add_data_validation(dv3)
+    dv3.add("J2:J1000")
 
     es = wb.create_sheet("ATS Endpoints")
     for col, h in enumerate(["ats_type", "API endpoint (replace {slug})", "Hosted board URL", "Key needed", "Notes"], start=1):

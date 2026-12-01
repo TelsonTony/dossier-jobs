@@ -69,6 +69,7 @@ def load_companies(path: Path = WORKBOOK) -> tuple[list[Company], list[str]]:
             notes=str(cell("notes") or ""),
             verification=str(cell("verification") or ""),
             row=idx,
+            country=str(cell("country") or "").strip(),  # optional column
         ))
     wb.close()
     return companies, warnings

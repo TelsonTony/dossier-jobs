@@ -218,6 +218,36 @@ def test_workbook_loads_51_companies():
 TIER3_IDS = ["adzuna", "jooble", "careerjet", "reed", "usajobs", "findwork"]
 
 
+def test_country_column_is_read_and_published(tmp_path, monkeypatch):
+    from openpyxl import load_workbook
+    from pipeline.companies import WORKBOOK
+    wb = load_workbook(WORKBOOK)
+    ws = wb["Companies"]
+    header = [c.value for c in ws[1]]
+    assert "country" in header
+    col = header.index("country") + 1
+    for r in range(2, ws.max_row + 1):
+        if ws.cell(r, header.index("slug") + 1).value == "stripe":
+            ws.cell(r, col, "US")
+    p = tmp_path / "wf.xlsx"
+    wb.save(p)
+    companies, _ = load_companies(p)
+    assert next(c for c in companies if c.slug == "stripe").country == "US"
+
+    key = SigningKey.generate()
+    monkeypatch.setenv("DOSSIER_SIGNING_KEY", base64.b64encode(bytes(key)).decode())
+    monkeypatch.setattr(pipeline_main, "ats_adapters", lambda: {t: (lambda c, ctx: []) for t in
+                                                                ("greenhouse", "lever", "ashby", "workable",
+                                                                 "smartrecruiters", "custom")})
+    monkeypatch.setattr(pipeline_main, "api_adapters", lambda: {})
+    monkeypatch.setattr(pipeline_main, "refresh_uk_register", lambda state, log: None)
+    site = tmp_path / "site"
+    assert pipeline_main.main(["--site", str(site), "--workbook", str(p)]) == 0
+    rows = {s["id"]: s for s in json.loads((site / "manifest.json").read_bytes())["sources"]}
+    assert rows["greenhouse/stripe"]["country"] == "US"
+    assert "country" not in rows["greenhouse/airbnb"]  # empty cell: no country published
+
+
 def test_tier3_workbook_lists_every_tier3_site():
     on, warnings = load_tier3(TIER3_IDS)
     assert set(on) == set(TIER3_IDS) and not warnings
